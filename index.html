@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>팔랑팔랑 스튜디오</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <h1>팔랑팔랑 스튜디오
+            <a href="https://x.com/bb_uu_t" target="_blank" rel="noopener noreferrer">
+              <span class="version-tag">@bb_uu_t</span>
+            </a>
+          </h1>
+          <p>레이어 그림을 움직이는 종이 공예로</p>
+        </div>
+      </div>
+
+      <div class="top-actions" aria-label="파일 가져오기">
+        <button class="button primary" id="openFileButton" type="button">
+          <span class="button-icon">＋</span> ZIP 가져오기
+        </button>
+        <button class="button" id="openFolderButton" type="button">폴더 가져오기</button>
+        <button class="button" id="openImagesButton" type="button">이미지 여러 장</button>
+        <div class="divider" aria-hidden="true"></div>
+        <button class="button ghost" id="sampleButton" type="button">스틱맨 샘플</button>
+        <button class="icon-button" id="helpButton" type="button" aria-label="도움말">?</button>
+      </div>
+
+      <input id="fileInput" type="file" accept=".zip,application/zip" hidden>
+      <input id="folderInput" type="file" webkitdirectory multiple hidden>
+      <input id="imagesInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+      <input id="projectInput" type="file" accept=".paperjoint.json,.json,application/json" hidden>
+      <input id="replaceImageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+      <input id="batchReplaceImagesInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar left-sidebar">
+        <section class="project-card" id="projectCard">
+          <div class="eyebrow">PROJECT</div>
+          <h2 id="projectName">새 프로젝트</h2>
+          <div class="project-meta">
+            <span id="projectSize">— × —</span>
+            <span id="projectLayerCount">레이어 0</span>
+          </div>
+          <div class="status-row">
+            <span class="status-dot" id="serverStatusDot"></span>
+            <span id="serverStatusText">브라우저 기능 확인 중</span>
+          </div>
+          <div class="project-quick-actions">
+            <button class="small-action" id="loadProjectButton" type="button">프로젝트 열기</button>
+            <button class="small-action accent" id="saveProjectButton" type="button" disabled>프로젝트 저장</button>
+          </div>
+        </section>
+
+        <section class="panel-section layer-panel-section">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">LAYERS</div>
+              <h3>레이어와 폴더</h3>
+            </div>
+            <div class="section-tools">
+              <button class="mini-button" id="collapseAllButton" type="button" title="모두 접기">−</button>
+              <button class="mini-button" id="expandAllButton" type="button" title="모두 펼치기">＋</button>
+            </div>
+          </div>
+          <div id="layerTree" class="layer-tree" role="tree" aria-label="레이어 목록">
+            <div class="empty-list">파일을 가져오면 레이어가 표시됩니다.</div>
+          </div>
+        </section>
+
+        <section class="panel-section compact-section">
+          <div class="section-heading small">
+            <h3>표시</h3>
+          </div>
+          <label class="toggle-line">
+            <input id="showJointsToggle" type="checkbox" checked>
+            <span>관절점 오버레이 사용</span>
+          </label>
+          <div class="joint-visibility-tools">
+            <div class="joint-visibility-summary" id="jointVisibilitySummary">관절점 0개</div>
+            <div class="inline-actions two compact-actions">
+              <button class="small-action" id="showAllJointsButton" type="button" disabled>전체 표시</button>
+              <button class="small-action" id="hideAllJointsButton" type="button" disabled>전체 숨김</button>
+            </div>
+          </div>
+          <label class="toggle-line">
+            <input id="showBoundsToggle" type="checkbox">
+            <span>선택 범위 표시</span>
+          </label>
+          <label class="toggle-line">
+            <input id="onionShadowToggle" type="checkbox" checked>
+            <span>종이 그림자 미리보기</span>
+          </label>
+        </section>
+      </aside>
+
+      <section class="stage-column">
+        <div class="stage-toolbar">
+          <div class="transport-controls">
+            <button class="round-button" id="playPauseButton" type="button" aria-label="재생 또는 일시정지">Ⅱ</button>
+            <button class="round-button secondary" id="restartButton" type="button" aria-label="처음으로">↺</button>
+            <div class="time-readout"><span id="currentTimeLabel">0.00</span>s</div>
+          </div>
+
+          <div class="scrub-wrap">
+            <input id="timelineSlider" type="range" min="0" max="2.4" step="0.001" value="0" aria-label="타임라인">
+          </div>
+
+          <div class="zoom-controls">
+            <button class="mini-button" id="zoomOutButton" type="button">−</button>
+            <input id="zoomSlider" type="range" min="20" max="180" step="5" value="85" aria-label="미리보기 확대율">
+            <button class="mini-button" id="zoomInButton" type="button">＋</button>
+            <span id="zoomLabel">85%</span>
+            <button class="button ghost fit-button" id="fitButton" type="button">화면 맞춤</button>
+          </div>
+        </div>
+
+        <div class="stage-scroll" id="stageScroll">
+          <div class="stage-empty" id="stageEmpty">
+            <div class="empty-illustration" aria-hidden="true">
+              <div class="paper-piece piece-a"></div>
+              <div class="paper-piece piece-b"></div>
+              <div class="paper-piece piece-c"></div>
+              <div class="pin"></div>
+            </div>
+            <h2>레이어 그림을 불러오세요</h2>
+            <p>프로젝트, ZIP, 폴더 또는 여러 장의 이미지를 종이 인형처럼 움직일 수 있습니다.</p>
+            <button class="button primary" id="emptySampleButton" type="button">스틱맨으로 시작하기</button>
+          </div>
+
+          <div class="canvas-wrap checker" id="canvasWrap" hidden>
+            <canvas id="stageCanvas" width="640" height="640"></canvas>
+            <div class="joint-placement-hint" id="jointPlacementHint" hidden>
+              선택한 레이어의 회전축을 캔버스에서 클릭하세요 · Esc로 취소
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-statusbar">
+          <div id="stageMessage">파일을 가져오거나 샘플을 열어 시작하세요.</div>
+          <div class="status-pills">
+            <span class="status-pill" id="fpsPill">PREVIEW 60 FPS</span>
+            <span class="status-pill" id="sourcePill">NO SOURCE</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar right-sidebar">
+        <nav class="inspector-tabs" aria-label="속성 패널">
+          <button class="inspector-tab active" data-tab="layer" type="button">레이어</button>
+          <button class="inspector-tab" data-tab="project" type="button">프로젝트</button>
+          <button class="inspector-tab" data-tab="paper" type="button">종이 효과</button>
+          <button class="inspector-tab" data-tab="export" type="button">내보내기</button>
+        </nav>
+
+        <div class="inspector-body">
+          <section class="inspector-panel active" id="panel-layer" data-panel="layer">
+            <div id="noSelectionInspector" class="inspector-empty">
+              <div class="inspector-empty-icon">◇</div>
+              <h3>레이어를 선택하세요</h3>
+              <p>관절, 움직임, 위치와 부모 연결을 편집할 수 있습니다.</p>
+            </div>
+
+            <div id="selectionInspector" hidden>
+              <div class="selected-summary">
+                <div class="selected-icon" id="selectedIcon">◇</div>
+                <div class="selected-copy">
+                  <div class="eyebrow" id="selectedType">LAYER</div>
+                  <input id="selectedNameInput" class="name-input" type="text" value="레이어">
+                  <div class="selected-path" id="selectedPath">—</div>
+                </div>
+              </div>
+
+              <div class="inline-actions two layer-order-actions">
+                <button class="small-action" id="moveLayerUpButton" type="button">레이어 위로</button>
+                <button class="small-action" id="moveLayerDownButton" type="button">레이어 아래로</button>
+              </div>
+              <div class="inline-actions two settings-copy-actions">
+                <button class="small-action" id="duplicateSettingsButton" type="button">전체 설정 복사</button>
+                <button class="small-action" id="pasteSettingsButton" type="button">전체 설정 붙여넣기</button>
+              </div>
+
+              <div class="inspector-group">
+                <div class="group-title">기본 속성</div>
+                <label class="field toggle-field">
+                  <span>표시</span>
+                  <input id="selectedVisibleInput" type="checkbox" checked>
+                </label>
+                <label class="field range-field">
+                  <span>불투명도</span>
+                  <input id="selectedOpacityInput" type="range" min="0" max="100" step="1" value="100">
+                  <output id="selectedOpacityOutput">100%</output>
+                </label>
+                <div class="field-grid two" id="positionFields">
+                  <label class="field stacked">
+                    <span>X</span>
+                    <input id="selectedXInput" type="number" step="1" value="0">
+                  </label>
+                  <label class="field stacked">
+                    <span>Y</span>
+                    <input id="selectedYInput" type="number" step="1" value="0">
+                  </label>
+                </div>
+                <label class="field stacked">
+                  <span>움직임 부모</span>
+                  <select id="motionParentSelect"></select>
+                  <small>선택한 부모의 움직임을 이어받습니다.</small>
+                </label>
+                <button class="button full-width layer-only-action" id="replaceSelectedImageButton" type="button">선택 레이어 이미지 교체</button>
+                <p class="helper-text layer-only-action" id="replaceSelectedImageHelp">현재 위치·크기·관절·움직임을 유지하고 그림만 교체합니다.</p>
+              </div>
+
+              <div class="inspector-group joint-group">
+                <div class="group-title-row">
+                  <div class="group-title">관절 · 회전축</div>
+                  <span class="badge" id="jointStatusBadge">없음</span>
+                </div>
+                <label class="field toggle-field">
+                  <span>이 관절점 표시</span>
+                  <input id="selectedJointVisibleInput" type="checkbox" checked>
+                </label>
+                <div class="field-grid two">
+                  <label class="field stacked">
+                    <span>관절 X</span>
+                    <input id="pivotXInput" type="number" step="0.1" value="0">
+                  </label>
+                  <label class="field stacked">
+                    <span>관절 Y</span>
+                    <input id="pivotYInput" type="number" step="0.1" value="0">
+                  </label>
+                </div>
+                <div class="inline-actions three">
+                  <button class="small-action accent" id="placeJointButton" type="button">직접 찍기</button>
+                  <button class="small-action" id="centerJointButton" type="button">가운데</button>
+                  <button class="small-action danger" id="clearJointButton" type="button">삭제</button>
+                </div>
+                <p class="helper-text" id="jointHelperText">관절이 없으면 기본적으로 움직이지 않습니다.</p>
+              </div>
+
+              <div class="inspector-group motion-group">
+                <div class="group-title-row">
+                  <div class="group-title">움직임</div>
+                  <label class="micro-toggle">
+                    <input id="motionEnabledInput" type="checkbox">
+                    <span>사용</span>
+                  </label>
+                </div>
+                <label class="field stacked">
+                  <span>효과</span>
+                  <select id="motionTypeSelect">
+                    <option value="none">움직이지 않음</option>
+                    <option value="hinge">관절 회전</option>
+                    <option value="rotate">가벼운 회전</option>
+                    <option value="breath">숨쉬기</option>
+                    <option value="bob">위아래 움직임</option>
+                    <option value="sway">좌우 흔들림</option>
+                    <option value="float">부유</option>
+                  </select>
+                </label>
+                <label class="field range-field">
+                  <span id="amplitudeLabel">강도</span>
+                  <input id="motionAmplitudeInput" type="range" min="0" max="20" step="0.1" value="4">
+                  <output id="motionAmplitudeOutput">4.0</output>
+                </label>
+                <label class="field range-field">
+                  <span>주기</span>
+                  <input id="motionPeriodInput" type="range" min="0.4" max="8" step="0.1" value="2.4">
+                  <output id="motionPeriodOutput">2.4s</output>
+                </label>
+                <label class="field range-field">
+                  <span>위상</span>
+                  <input id="motionPhaseInput" type="range" min="0" max="1" step="0.01" value="0">
+                  <output id="motionPhaseOutput">0.00</output>
+                </label>
+                <label class="field stacked">
+                  <span>이징</span>
+                  <select id="motionEasingSelect">
+                    <option value="sineInOut">사인 인·아웃</option>
+                    <option value="smoothstep">스무스 스텝</option>
+                    <option value="smootherstep">더 부드러운 스텝</option>
+                    <option value="quadInOut">쿼드 인·아웃</option>
+                    <option value="cubicInOut">큐빅 인·아웃</option>
+                    <option value="backInOut">살짝 탄성</option>
+                    <option value="linear">선형</option>
+                  </select>
+                </label>
+                <div class="inline-actions two motion-copy-actions">
+                  <button class="small-action accent" id="copyMotionButton" type="button">움직임만 복사</button>
+                  <button class="small-action" id="pasteMotionButton" type="button" disabled>움직임만 붙여넣기</button>
+                </div>
+                <p class="helper-text">움직임 종류·사용 여부·강도·주기·위상·이징만 복사합니다. 관절점과 움직임 부모는 바뀌지 않습니다.</p>
+              </div>
+            </div>
+          </section>
+
+
+          <section class="inspector-panel" id="panel-project" data-panel="project">
+            <div class="panel-intro">
+              <div class="eyebrow">PROJECT FILE</div>
+              <h3>동작을 템플릿으로 저장</h3>
+              <p>레이어 이미지와 관절·움직임·종이 효과를 하나의 프로젝트 파일에 함께 저장합니다.</p>
+            </div>
+
+            <div class="project-file-actions">
+              <button class="button primary full-width" id="saveProjectPanelButton" type="button" disabled>이미지 포함 프로젝트 저장</button>
+              <button class="button full-width" id="loadProjectPanelButton" type="button">프로젝트 불러오기</button>
+            </div>
+            <p class="helper-text">파일 형식은 <code>.paperjoint.json</code>입니다. 이미지가 Base64 데이터로 포함되므로 원본 이미지 없이도 다시 열 수 있습니다.</p>
+
+            <div class="inspector-group">
+              <div class="group-title">템플릿 이미지 교체</div>
+              <div class="replacement-target" id="replacementTargetLabel">레이어를 선택하면 개별 교체할 수 있습니다.</div>
+              <button class="button full-width" id="replaceSelectedImagePanelButton" type="button" disabled>선택 레이어 이미지 교체</button>
+              <button class="button full-width spaced-button" id="batchReplaceImagesButton" type="button" disabled>여러 이미지 파일명으로 교체</button>
+              <p class="helper-text">여러 파일 교체는 프로젝트의 원본 경로·파일명·레이어 이름과 일치하는 항목만 바꿉니다. 위치, 표시 크기, 관절점, 부모 연결과 움직임은 그대로 유지됩니다.</p>
+              <div class="replacement-result" id="batchReplaceResult" hidden></div>
+            </div>
+
+            <div class="inspector-group project-details">
+              <div class="group-title">저장되는 항목</div>
+              <div class="project-detail-grid">
+                <span>레이어 이미지</span><strong>포함</strong>
+                <span>관절 표시 상태</span><strong>포함</strong>
+                <span>움직임·부모 연결</span><strong>포함</strong>
+                <span>종이 효과·출력 설정</span><strong>포함</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="inspector-panel" id="panel-paper" data-panel="paper">
+            <div class="panel-intro">
+              <div class="eyebrow">PAPER LOOK</div>
+              <h3>겹친 종이의 깊이</h3>
+              <p>폴더 깊이와 레이어 순서를 바탕으로 그림자와 질감을 더합니다.</p>
+            </div>
+
+            <div class="inspector-group">
+              <label class="field toggle-field">
+                <span>레이어 그림자</span>
+                <input id="shadowEnabledInput" type="checkbox" checked>
+              </label>
+              <label class="field range-field">
+                <span>농도</span>
+                <input id="shadowOpacityInput" type="range" min="0" max="60" step="1" value="26">
+                <output id="shadowOpacityOutput">26%</output>
+              </label>
+              <label class="field range-field">
+                <span>흐림</span>
+                <input id="shadowBlurInput" type="range" min="0" max="30" step="0.5" value="8">
+                <output id="shadowBlurOutput">8.0</output>
+              </label>
+              <div class="field-grid two">
+                <label class="field stacked">
+                  <span>그림자 X</span>
+                  <input id="shadowXInput" type="number" step="0.5" value="4">
+                </label>
+                <label class="field stacked">
+                  <span>그림자 Y</span>
+                  <input id="shadowYInput" type="number" step="0.5" value="6">
+                </label>
+              </div>
+              <label class="field range-field">
+                <span>폴더 깊이</span>
+                <input id="depthGainInput" type="range" min="0" max="4" step="0.05" value="1.25">
+                <output id="depthGainOutput">1.25</output>
+              </label>
+            </div>
+
+            <div class="inspector-group">
+              <label class="field range-field">
+                <span>종이 입자</span>
+                <input id="grainInput" type="range" min="0" max="12" step="0.5" value="3.5">
+                <output id="grainOutput">3.5%</output>
+              </label>
+              <label class="field stacked color-field">
+                <span>배경색</span>
+                <div class="color-control">
+                  <input id="backgroundColorInput" type="color" value="#f4efe6">
+                  <input id="backgroundColorText" type="text" value="#f4efe6" maxlength="7">
+                </div>
+              </label>
+              <label class="toggle-line boxed">
+                <input id="transparentPreviewInput" type="checkbox" checked>
+                <span>투명 배경으로 미리보기</span>
+              </label>
+            </div>
+
+            <button class="button full-width" id="resetPaperStyleButton" type="button">종이 효과 초기화</button>
+          </section>
+
+          <section class="inspector-panel" id="panel-export" data-panel="export">
+            <div class="panel-intro">
+              <div class="eyebrow">EXPORT</div>
+              <h3>애니메이션 저장</h3>
+              <p>현재 관절과 종이 효과를 프레임으로 렌더링합니다.</p>
+            </div>
+
+            <div class="format-grid" role="radiogroup" aria-label="내보내기 형식">
+              <label class="format-card selected">
+                <input type="radio" name="exportFormat" value="webp" checked>
+                <strong>WebP</strong>
+                <small>브라우저 조립 애니메이션</small>
+              </label>
+              <label class="format-card">
+                <input type="radio" name="exportFormat" value="apng">
+                <strong>APNG</strong>
+                <small>투명도 보존</small>
+              </label>
+              <label class="format-card">
+                <input type="radio" name="exportFormat" value="gif">
+                <strong>GIF</strong>
+                <small>호환성 우선</small>
+              </label>
+              <label class="format-card">
+                <input type="radio" name="exportFormat" value="png">
+                <strong>PNG</strong>
+                <small>현재 정지 화면</small>
+              </label>
+              <label class="format-card">
+                <input type="radio" name="exportFormat" value="webp-still">
+                <strong>WebP 정지</strong>
+                <small>작은 파일</small>
+              </label>
+            </div>
+
+            <div class="inspector-group">
+              <label class="field stacked">
+                <span>파일 이름</span>
+                <input id="exportFilenameInput" type="text" value="paper-joint">
+              </label>
+              <div class="field-grid two">
+                <label class="field stacked">
+                  <span>FPS</span>
+                  <input id="exportFpsInput" type="number" min="1" max="60" step="1" value="20">
+                </label>
+                <label class="field stacked">
+                  <span>길이(초)</span>
+                  <input id="exportDurationInput" type="number" min="0.2" max="12" step="0.1" value="2.4">
+                </label>
+              </div>
+              <label class="field stacked">
+                <span>출력 배율</span>
+                <select id="exportScaleSelect">
+                  <option value="0.5">50%</option>
+                  <option value="0.75">75%</option>
+                  <option value="1" selected>100%</option>
+                  <option value="1.5">150%</option>
+                  <option value="2">200%</option>
+                </select>
+              </label>
+              <label class="field range-field">
+                <span>WebP 품질</span>
+                <input id="exportQualityInput" type="range" min="30" max="100" step="1" value="90">
+                <output id="exportQualityOutput">90</output>
+              </label>
+              <label class="toggle-line boxed">
+                <input id="exportTransparentInput" type="checkbox" checked>
+                <span>투명 배경</span>
+              </label>
+            </div>
+
+            <div class="export-estimate" id="exportEstimate">
+              <div><span>예상 프레임</span><strong id="exportFrameCount">48장</strong></div>
+              <div><span>출력 크기</span><strong id="exportPixelSize">— × —</strong></div>
+            </div>
+
+            <button class="button primary full-width export-button" id="exportButton" type="button">렌더링하여 저장</button>
+            <div class="export-progress" id="exportProgress" hidden>
+              <div class="progress-track"><div class="progress-bar" id="exportProgressBar"></div></div>
+              <span id="exportProgressText">준비 중…</span>
+            </div>
+            <p class="helper-text">모든 처리는 이 브라우저 안에서 진행됩니다. GIF는 투명도를 1비트로 줄이고 색상을 최대 256색으로 변환합니다.</p>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="busy-overlay" id="busyOverlay" hidden>
+    <div class="busy-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <strong id="busyTitle">파일을 불러오는 중</strong>
+      <span id="busyDetail">레이어 구조를 해석하고 있습니다.</span>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">GUIDE</div>
+          <h2 id="helpModalTitle">레이어 준비 방법</h2>
+        </div>
+        <button class="icon-button" data-close-modal="helpModal" type="button">×</button>
+      </div>
+      <div class="modal-content guide-content">
+        <section>
+          <h3>정적 웹 버전의 지원 범위</h3>
+          <p>서버 없이 ZIP, 폴더, 여러 장의 이미지를 직접 읽습니다. PSD·CLIP·TIFF는 지원하지 않으므로 PNG, JPEG, WebP, GIF 또는 BMP 레이어로 내보낸 뒤 사용하세요. 선택한 파일은 외부로 전송되지 않습니다.</p>
+        </section>
+        <section>
+          <h3>ZIP·폴더 이미지</h3>
+          <p>폴더가 레이어 그룹이 됩니다. 파일 이름의 자연 정렬 순서가 레이어 패널의 위→아래 순서입니다. <code>001_[joint]어깨.png</code> 다음에 <code>002_팔.png</code>을 두면 팔에 관절이 연결됩니다. 관절 마커는 투명 PNG 또는 WebP 위에 불투명한 점 하나를 찍어 준비합니다. <code>*</code>, <code>[joint]</code>, <code>[관절]</code>, <code>@joint</code> 접두사를 인식합니다.</p>
+        </section>
+        <section>
+          <h3>잘린 이미지 위치</h3>
+          <p>전체 캔버스 크기가 아닌 잘린 PNG는 <code>팔@120,40.png</code>처럼 파일명 끝에 X,Y 좌표를 적을 수 있습니다. 별도 좌표가 없으면 좌측 상단(0,0)에 놓입니다.</p>
+        </section>
+        <section>
+          <h3>관절 표시와 움직임 재사용</h3>
+          <p>레이어 목록의 <code>J</code> 배지나 속성의 ‘이 관절점 표시’로 관절마다 오버레이를 숨길 수 있습니다. 왼쪽 표시 패널에서는 모든 관절점을 한꺼번에 표시하거나 숨깁니다. ‘움직임만 복사’는 관절 위치와 부모 연결을 유지한 채 종류·크기·주기·위상·이징만 옮깁니다.</p>
+        </section>
+        <section>
+          <h3>관절 전파</h3>
+          <p>팔 아래에 손을 연결하려면 손 레이어의 ‘움직임 부모’를 팔로 지정하세요. 부모 회전이 자식 레이어에 이어집니다.</p>
+        </section>
+        <section>
+          <h3>프로젝트 템플릿</h3>
+          <p><code>.paperjoint.json</code> 프로젝트에는 이미지와 모든 동작 설정이 함께 저장됩니다. 다시 연 뒤 레이어의 ‘이미지 교체’를 사용하면 관절과 움직임을 유지한 채 그림만 바꿀 수 있습니다. 여러 이미지를 선택하면 원본 파일명과 일치하는 레이어를 한꺼번에 교체합니다.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="clipModal" hidden>
+    <div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="clipModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">STATIC EDITION</div>
+          <h2 id="clipModalTitle">PSD·CLIP은 지원하지 않습니다</h2>
+        </div>
+        <button class="icon-button" data-close-modal="clipModal" type="button">×</button>
+      </div>
+      <div class="modal-content">
+        <p>레이어를 PNG, JPEG, WebP, GIF 또는 BMP로 내보낸 뒤 폴더나 ZIP으로 묶어 불러오세요.</p>
+        <div class="command-box">001_[joint]어깨.png → 002_팔.png</div>
+        <p class="helper-text">정적 버전은 서버와 설치 과정 없이 브라우저 안에서만 처리합니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
